@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NAVIGATOR · 领航员号国际空间站 // 联合政府航天工程档案</title>
+  </head>
+  <body>
+    <!-- Full-bleed 100% Real-Time Procedural 3D Viewport -->
+    <main id="viewport" aria-label="领航员号国际空间站与木星实时三维渲染画布"></main>
+
+    <!-- 3D-Tracked Engineering Blueprint Callouts (SVG Leader Lines + Borderless Labels) -->
+    <div id="callouts-layer" class="callouts-layer" aria-label="三维工程舱段标注">
+      <svg id="callouts-svg" class="callouts-svg" aria-hidden="true"></svg>
+      <div id="callouts-pins" class="callouts-pins"></div>
+    </div>
+
+    <!-- Restore UI Button (visible only when UI is hidden via H) -->
+    <button id="btn-restore-ui" type="button" class="restore-ui-btn">
+      <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M2 9s2.8-5 7-5 7 5 7 5-2.8 5-7 5-7-5-7-5z" />
+        <circle cx="9" cy="9" r="2.2" />
+      </svg>
+      <span class="btn-label">显示界面 (H)</span>
+    </button>
+
+    <!-- 45-Second Real-Time Cinema Prologue Overlay (§06) -->
+    <section id="cinema-overlay" class="cinema-overlay" aria-label="45秒电影级实时序章">
+      <div class="letterbox-bar letterbox-top">
+        <div class="cinema-act-meta">
+          <span id="cinema-act-title" class="cinema-act-title">第一幕 · 深空苏醒</span>
+          <span id="cinema-act-caption" class="cinema-act-caption"></span>
+        </div>
+        <div class="cinema-top-actions">
+          <div id="cinema-act-jumps" class="cinema-act-jumps" aria-label="跳转幕次"></div>
+          <button id="btn-replay-cinema" type="button" class="cinema-btn">重播序章</button>
+          <button id="btn-exit-cinema" type="button" class="cinema-btn cinema-btn-accent">退出序章 · 进入自由探索</button>
+        </div>
+      </div>
+
+      <!-- Final Poster Title Card (39s–45s) -->
+      <div id="cinema-title-poster" class="cinema-title-poster" aria-live="polite">
+        <div class="poster-en">NAVIGATOR</div>
+        <div class="poster-zh">领航员号国际空间站</div>
+        <div class="poster-rule"></div>
+        <div class="poster-sub">HUMANITY'S LAST BEACON</div>
+      </div>
+
+      <div class="letterbox-bar letterbox-bottom">
+        <div class="cinema-timeline">
+          <div class="cinema-track">
+            <div id="cinema-bar-fill" class="cinema-bar-fill"></div>
+          </div>
+          <span id="cinema-time" class="cinema-time">00:00 / 00:45</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Aerospace Engineering Archive Interface (B1–B3 Minimal Perimeter Architecture) -->
+    <div id="archive-hud" class="archive-hud">
+      <!-- Minimal Top Perimeter -->
+      <header class="hud-top">
+        <div class="archive-brand">
+          <span class="brand-beacon" aria-hidden="true"></span>
+          <div>
+            <h1 id="archive-title">领航员号国际空间站</h1>
+            <div id="archive-meta" class="archive-meta">联合政府航天工程档案 · UEGC-NISS-01 · 100% 程序化实时渲染</div>
+          </div>
+        </div>
+
+        <div class="top-right-controls">
+          <button id="btn-mode" type="button" class="btn-prologue-outline" title="切换 45 秒电影级实时序章 (C)">
+            <svg viewBox="0 0 18 18" width="13" height="13" fill="currentColor">
+              <polygon points="5,3.5 14.5,9 5,14.5" />
+            </svg>
+            <span class="btn-label">45s 电影序章</span>
+          </button>
+
+          <button id="btn-sound" type="button" class="btn-ghost-top btn-sound" title="开启或静音深空程序化声效 (M)">
+            <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="3,6.5 6.8,6.5 10.5,3.5 10.5,14.5 6.8,11.5 3,11.5" fill="currentColor" stroke="none" />
+              <path class="sound-wave" d="M13,6.4a3.6,3.6 0 0 1 0,5.2M15,4.6a6.2,6.2 0 0 1 0,8.8" />
+              <path class="sound-mute-x" d="M13,6.8l3.6,4.4M16.6,6.8L13,11.2" />
+            </svg>
+            <span class="btn-label">开启音效</span>
+          </button>
+
+          <button id="btn-hide-ui" type="button" class="btn-ghost-top" title="隐藏全部 UI (H)">
+            <span class="btn-label">隐界</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Module Structural Inspector Sheet (Canon vs Speculative Design) -->
+      <aside id="module-card" class="module-card" aria-live="polite"></aside>
+
+      <!-- Settings Popover Menu (Starlight, Quality, Language, Screenshot, Fullscreen) -->
+      <div id="settings-popover" class="settings-popover" role="dialog" aria-label="系统与画质设置">
+        <div class="popover-row">
+          <span id="sun-label" class="popover-label">恒星光照</span>
+          <div class="popover-slider-wrap">
+            <input id="sun-slider" type="range" min="-160" max="180" step="2" value="-14" />
+            <span id="sun-val" class="slider-val">-14°</span>
+          </div>
+        </div>
+
+        <div class="popover-row">
+          <span id="quality-label" class="popover-label">渲染画质</span>
+          <div class="quality-group" role="group" aria-label="画质档位">
+            <button type="button" class="q-btn is-active" data-quality="high">高</button>
+            <button type="button" class="q-btn" data-quality="medium">中</button>
+            <button type="button" class="q-btn" data-quality="low">低</button>
+          </div>
+        </div>
+
+        <div class="popover-row">
+          <span id="lang-label" class="popover-label">界面语言</span>
+          <button id="btn-lang" type="button" class="popover-chip" title="切换中英文界面">EN</button>
+        </div>
+
+        <div class="popover-divider"></div>
+
+        <div class="popover-actions">
+          <button id="btn-screenshot" type="button" class="popover-action-btn" title="导出高分辨率 PNG 截图">
+            <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="2.5" y="4.5" width="13" height="10" rx="1.5" />
+              <circle cx="9" cy="9.5" r="2.4" />
+              <path d="M6.5 4.5L7.6 3h2.8l1.1 1.5" />
+            </svg>
+            <span class="btn-label">高分截图</span>
+          </button>
+
+          <button id="btn-fullscreen" type="button" class="popover-action-btn" title="全屏展示">
+            <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M3 7V3h4M15 7V3h-4M3 11v4h4M15 11v4h-4" />
+            </svg>
+            <span class="btn-label">全屏</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- One-Time First-Visit Hint (auto-dismisses on first interaction or 6s) -->
+      <div id="hint-bar" class="hint-bar">拖拽旋转 · 滚轮缩放 · 右键平移 · 1-6 切换机位 · F 发射原子炮 · E 拆解 · H 隐界</div>
+
+      <!-- B8: Dynamic Speculative Aerospace Scale Bar -->
+      <div id="scale-bar" class="scale-bar" aria-hidden="true">
+        <div class="scale-bar-row">
+          <span id="scale-bar-rule" class="scale-bar-rule"></span>
+          <span id="scale-bar-val" class="scale-bar-val">200 m</span>
+        </div>
+        <span id="scale-bar-tag" class="scale-bar-tag">推演尺度</span>
+      </div>
+
+      <!-- Single Minimal 40px Gradient Bottom Bar (B1 & B3) -->
+      <footer class="hud-bottom">
+        <div class="bottom-bar-inner">
+          <div class="bottom-left">
+            <span id="exploded-badge" class="exploded-badge" aria-live="polite">EXPLODED · 拆解视图</span>
+            <nav id="preset-nav" class="preset-nav" aria-label="工程观察视角"></nav>
+          </div>
+
+          <div class="bottom-right">
+            <span class="bar-divider" aria-hidden="true"></span>
+
+            <div class="toggle-strip">
+              <button id="btn-cannon" type="button" class="toggle-btn cannon-btn" title="从中央核心蓄能发射原子炮 (F)">
+                <span class="status-dot cannon-dot" aria-hidden="true"></span>
+                <span class="btn-label">发射原子炮</span>
+              </button>
+
+              <button id="btn-explode" type="button" class="toggle-btn" title="沿装配轴爆炸拆解 (E)">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span class="btn-label">爆炸拆解</span>
+              </button>
+
+              <button id="btn-pins" type="button" class="toggle-btn" title="显示 / 隐藏 3D 工程标注">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span class="btn-label">3D 标注</span>
+              </button>
+
+              <button id="btn-pause" type="button" class="toggle-btn" title="暂停 / 恢复双环旋转 (P)">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span class="btn-label">暂停旋转</span>
+              </button>
+
+              <button id="btn-cruise" type="button" class="toggle-btn" title="自动缓慢电影巡航">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span class="btn-label">电影巡航</span>
+              </button>
+            </div>
+
+            <span class="bar-divider" aria-hidden="true"></span>
+
+            <button
+              id="btn-settings"
+              type="button"
+              class="settings-trigger"
+              aria-haspopup="dialog"
+              aria-expanded="false"
+              title="光照、画质与语言设置"
+            >
+              <span aria-hidden="true">⋯</span>
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

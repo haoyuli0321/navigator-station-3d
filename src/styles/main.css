@@ -1,0 +1,1210 @@
+:root {
+  --bg-void: #020305;
+  --surface: rgba(8, 9, 12, 0.78);
+  --surface-strong: rgba(8, 10, 14, 0.94);
+  --surface-hover: rgba(24, 26, 30, 0.88);
+  --line: rgba(240, 235, 226, 0.16);
+  --line-strong: rgba(240, 235, 226, 0.38);
+  --ink: #f0ebe2;
+  --ink-muted: #c2bcb0;
+  --ink-dim: #969086;
+  --orange: #e07022;
+  --orange-soft: rgba(224, 112, 34, 0.2);
+  --font-display: 'Space Grotesk', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-void);
+  color: var(--ink);
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+::selection {
+  background: rgba(224, 112, 34, 0.32);
+  color: #ffffff;
+}
+
+:focus-visible {
+  outline: 1.5px solid var(--orange);
+  outline-offset: 2px;
+}
+
+#viewport {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+}
+
+#viewport canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+#viewport canvas:active {
+  cursor: grabbing;
+}
+
+/* =========================================================================
+   B4: 3D-Tracked Engineering Blueprint Callouts (SVG Leaders + Borderless Labels)
+   ========================================================================= */
+.callouts-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+.callouts-layer.is-visible {
+  opacity: 1;
+}
+
+.callouts-svg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.cad-leader-line {
+  stroke: rgba(240, 235, 226, 0.58);
+  stroke-width: 1;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
+  transition: stroke 0.16s ease, stroke-width 0.16s ease;
+}
+
+.cad-leader-line.is-hot {
+  stroke: var(--orange);
+  stroke-width: 1.5;
+}
+
+.cad-leader-diamond {
+  fill: rgba(4, 5, 8, 0.92);
+  stroke: var(--orange);
+  stroke-width: 1.4;
+  transition: fill 0.16s ease;
+}
+
+.cad-leader-diamond.is-hot {
+  fill: var(--orange);
+}
+
+.callouts-pins {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cad-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 4px 3px;
+  border: none;
+  border-bottom: 1px solid rgba(240, 235, 226, 0.42);
+  background: rgba(3, 4, 7, 0.34);
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  will-change: transform;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.96), 0 0 12px rgba(0, 0, 0, 0.9);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.cad-pin.is-left {
+  flex-direction: row-reverse;
+}
+
+.cad-pin:hover,
+.cad-pin.is-selected {
+  z-index: 22;
+  border-bottom-color: var(--orange);
+  background: rgba(6, 7, 10, 0.82);
+}
+
+.pin-code {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--orange);
+  letter-spacing: 0.06em;
+}
+
+.pin-name {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.pin-name-full {
+  display: none;
+}
+
+.cad-pin:hover .pin-name-short,
+.cad-pin.is-selected .pin-name-short {
+  display: none;
+}
+
+.cad-pin:hover .pin-name-full,
+.cad-pin.is-selected .pin-name-full {
+  display: inline;
+}
+
+/* =========================================================================
+   Restore UI Button
+   ========================================================================= */
+.restore-ui-btn {
+  position: fixed;
+  top: 18px;
+  right: 22px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 4px;
+  background: var(--surface-strong);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, border-color 0.2s ease;
+}
+
+.restore-ui-btn.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.restore-ui-btn:hover {
+  border-color: var(--orange);
+}
+
+/* =========================================================================
+   45-Second Cinema Prologue Letterbox & Poster Title Overlay (§06)
+   ========================================================================= */
+.cinema-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.55s ease;
+}
+
+.cinema-overlay.is-active {
+  opacity: 1;
+}
+
+.cinema-overlay.is-ui-hidden {
+  opacity: 0 !important;
+}
+
+.letterbox-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: clamp(54px, 7.8vh, 84px);
+  background: rgba(3, 4, 6, 0.94);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  pointer-events: none;
+}
+
+.cinema-overlay.is-active .letterbox-bar {
+  pointer-events: auto;
+}
+
+.letterbox-top {
+  top: 0;
+  border-bottom: 1px solid rgba(236, 231, 221, 0.08);
+}
+
+.letterbox-bottom {
+  bottom: 0;
+  border-top: 1px solid rgba(236, 231, 221, 0.08);
+}
+
+.cinema-act-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cinema-act-title {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--orange);
+}
+
+.cinema-act-caption {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.cinema-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cinema-act-jumps {
+  display: inline-flex;
+  gap: 4px;
+  margin-right: 8px;
+}
+
+.act-pill {
+  padding: 4px 8px;
+  border-radius: 3px;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.act-pill:hover,
+.act-pill.is-current {
+  color: var(--ink);
+  border-color: var(--orange);
+}
+
+.cinema-btn {
+  padding: 6px 12px;
+  border-radius: 3px;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.cinema-btn:hover {
+  border-color: var(--ink);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.cinema-btn-accent {
+  border-color: var(--orange);
+  color: #fff6ee;
+  background: rgba(224, 112, 34, 0.16);
+}
+
+.cinema-btn-accent:hover {
+  background: rgba(224, 112, 34, 0.3);
+}
+
+.cinema-timeline {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.cinema-track {
+  flex: 1;
+  height: 2px;
+  background: rgba(236, 231, 221, 0.16);
+  overflow: hidden;
+}
+
+.cinema-bar-fill {
+  width: 0%;
+  height: 100%;
+  background: var(--orange);
+}
+
+.cinema-time {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Final Act V Poster Title Card */
+.cinema-title-poster {
+  position: fixed;
+  left: 5vw;
+  bottom: 13vh;
+  padding: 20px 28px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(4, 5, 8, 0.72) 0%, rgba(4, 5, 8, 0.42) 72%, rgba(4, 5, 8, 0) 100%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.poster-en {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 4.6vw, 4.4rem);
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  color: #f7f3eb;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.68);
+  line-height: 1.05;
+}
+
+.poster-zh {
+  margin-top: 8px;
+  font-size: clamp(1rem, 1.45vw, 1.35rem);
+  font-weight: 500;
+  letter-spacing: 0.34em;
+  color: #ebe5da;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.75);
+}
+
+.poster-rule {
+  margin: 14px 0 11px;
+  width: 72px;
+  height: 1.5px;
+  background: var(--orange);
+}
+
+.poster-sub {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  color: #ece7dd;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.85);
+}
+
+/* =========================================================================
+   Aerospace Engineering Archive HUD (B1–B3 Single Perimeter Bar + Idle Fade)
+   ========================================================================= */
+.archive-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0;
+  transition: opacity 0.35s ease;
+}
+
+.archive-hud.is-cinema-mode,
+.archive-hud.is-ui-hidden {
+  opacity: 0;
+}
+
+.archive-hud.is-cinema-mode *,
+.archive-hud.is-ui-hidden * {
+  pointer-events: none !important;
+}
+
+/* B2: 3-second idle fade — controls & scale bar step aside, only understated title remains */
+.archive-hud.is-idle .hud-bottom,
+.archive-hud.is-idle .top-right-controls,
+.archive-hud.is-idle .scale-bar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.archive-hud.is-idle .hud-bottom *,
+.archive-hud.is-idle .top-right-controls * {
+  pointer-events: none !important;
+}
+
+.archive-hud.is-idle .archive-brand {
+  opacity: 0.55;
+}
+
+/* Minimal Floating Top Bar (stronger top scrim for WCAG AA over sunlit Jupiter!) */
+.hud-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 26px 14px;
+  background: linear-gradient(to bottom, rgba(2, 3, 5, 0.76) 0%, rgba(2, 3, 5, 0.34) 64%, rgba(2, 3, 5, 0) 100%);
+}
+
+.archive-brand {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 2px 0;
+  transition: opacity 0.6s ease;
+}
+
+.brand-beacon {
+  width: 7px;
+  height: 7px;
+  background: var(--orange);
+  flex-shrink: 0;
+}
+
+.archive-brand h1 {
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  color: var(--ink);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95), 0 0 14px rgba(0, 0, 0, 0.85);
+}
+
+.archive-meta {
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.85);
+}
+
+.top-right-controls {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  transition: opacity 0.6s ease;
+}
+
+/* B3: Warm-white hairline outline + ▶ for cinema prologue (no solid orange fill!) */
+.btn-prologue-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 2px;
+  background: rgba(4, 5, 8, 0.62);
+  border: 1px solid rgba(240, 235, 226, 0.52);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.btn-prologue-outline:hover {
+  border-color: var(--ink);
+  background: rgba(240, 235, 226, 0.14);
+}
+
+.btn-ghost-top {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 4px;
+  border: none;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.96), 0 0 14px rgba(0, 0, 0, 0.9);
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.btn-ghost-top:hover {
+  color: #ffffff;
+  border-bottom-color: rgba(240, 235, 226, 0.65);
+}
+
+.btn-sound {
+  gap: 6px;
+}
+
+.btn-sound .sound-wave {
+  display: none;
+}
+
+.btn-sound .sound-mute-x {
+  display: inline;
+  opacity: 0.72;
+}
+
+.btn-sound.is-active {
+  color: #bce8ff;
+}
+
+.btn-sound.is-active .sound-wave {
+  display: inline;
+  stroke: #66d4ff;
+}
+
+.btn-sound.is-active .sound-mute-x {
+  display: none;
+}
+
+/* Module Structural Inspector Sheet */
+.module-card {
+  position: fixed;
+  right: 24px;
+  top: 78px;
+  z-index: 30;
+  width: min(360px, 88vw);
+  padding: 16px 18px;
+  border-radius: 4px;
+  background: var(--surface-strong);
+  border: 1px solid var(--line-strong);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(14px);
+  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: text;
+}
+
+.module-card.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0);
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.card-code {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--orange);
+  letter-spacing: 0.12em;
+}
+
+.card-head h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.card-sub {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--ink-dim);
+  margin-top: 3px;
+}
+
+.close-btn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 2px;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.close-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* B7: Unmistakable visual distinction between ■ Film Canon vs □ Speculative Design */
+.card-block {
+  margin-top: 12px;
+}
+
+.block-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+}
+
+.tag-canon {
+  color: var(--ink);
+}
+
+.tag-spec {
+  color: var(--ink-dim);
+  font-style: italic;
+}
+
+.block-canon p {
+  font-size: 0.8rem;
+  line-height: 1.56;
+  color: var(--ink);
+}
+
+.block-spec p {
+  font-size: 0.78rem;
+  line-height: 1.56;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.spec-table {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.spec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.75rem;
+}
+
+.spec-row-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kind-glyph {
+  font-size: 0.6875rem;
+  line-height: 1;
+}
+
+.kind-glyph-canon {
+  color: var(--ink);
+}
+
+.kind-glyph-spec {
+  color: var(--ink-dim);
+}
+
+.kind-row-canon .spec-k {
+  color: var(--ink);
+}
+
+.kind-row-spec .spec-k {
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.spec-tag-inline {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-style: normal;
+  color: var(--ink-dim);
+  border: 1px solid var(--line);
+  padding: 0 4px;
+  border-radius: 2px;
+  line-height: 1.35;
+}
+
+.spec-v {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.kind-row-spec .spec-v {
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.card-legend {
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--ink-dim);
+}
+
+/* =========================================================================
+   Settings Popover Menu (⋯)
+   ========================================================================= */
+.settings-popover {
+  position: fixed;
+  right: 24px;
+  bottom: 52px;
+  z-index: 32;
+  width: 256px;
+  padding: 14px 16px;
+  border-radius: 3px;
+  background: rgba(8, 9, 12, 0.92);
+  border: 1px solid var(--line-strong);
+  backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.settings-popover.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.popover-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.popover-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.popover-slider-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.popover-slider-wrap input[type='range'] {
+  width: 84px;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+.slider-val {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink);
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.quality-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.q-btn,
+.popover-chip {
+  padding: 3px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.q-btn:hover,
+.popover-chip:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.q-btn.is-active {
+  border-color: var(--ink);
+  color: var(--ink);
+  background: rgba(236, 231, 221, 0.12);
+}
+
+.popover-divider {
+  height: 1px;
+  background: var(--line);
+}
+
+.popover-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.popover-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+  background: rgba(236, 231, 221, 0.03);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.popover-action-btn:hover {
+  border-color: var(--line-strong);
+  background: rgba(236, 231, 221, 0.09);
+}
+
+/* One-time Hint Bar */
+.hint-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 2px;
+  background: rgba(6, 7, 10, 0.74);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0.92;
+  transition: opacity 0.6s ease;
+}
+
+.hint-bar.is-dismissed {
+  opacity: 0;
+}
+
+/* =========================================================================
+   B8: Dynamic Speculative Aerospace Scale Bar
+   ========================================================================= */
+.scale-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 50px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.scale-bar-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scale-bar-rule {
+  display: inline-block;
+  width: 92px;
+  height: 6px;
+  border-bottom: 1.5px solid rgba(240, 235, 226, 0.78);
+  border-left: 1.5px solid rgba(240, 235, 226, 0.78);
+  border-right: 1.5px solid rgba(240, 235, 226, 0.78);
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.95));
+  transition: width 0.14s ease-out;
+}
+
+.scale-bar-val {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.9);
+}
+
+.scale-bar-tag {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--ink-dim);
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+/* =========================================================================
+   Single Minimal 40px Gradient Bottom Bar (B1, B3, B5 & B6 AA Contrast)
+   ========================================================================= */
+.hud-bottom {
+  pointer-events: auto;
+  width: 100%;
+  padding: 22px 26px 10px;
+  background: linear-gradient(to top, rgba(2, 3, 5, 0.90) 0%, rgba(2, 3, 5, 0.58) 58%, rgba(2, 3, 5, 0) 100%);
+  transition: opacity 0.6s ease;
+}
+
+.bottom-bar-inner {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.bottom-left,
+.bottom-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.exploded-badge {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--orange);
+  padding-right: 12px;
+  border-right: 1px solid var(--line-strong);
+  white-space: nowrap;
+}
+
+.exploded-badge.is-visible {
+  display: inline-flex;
+  align-items: center;
+}
+
+.preset-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.preset-btn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 6px 2px 5px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.96), 0 0 14px rgba(0, 0, 0, 0.9);
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.preset-btn:hover {
+  color: var(--ink);
+  border-bottom-color: rgba(240, 235, 226, 0.45);
+}
+
+/* B3: Orange is exclusively reserved for the current active view! */
+.preset-btn.is-active {
+  color: var(--orange);
+  border-bottom-color: var(--orange);
+}
+
+.preset-key {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--ink-dim);
+  transition: color 0.16s ease;
+}
+
+.preset-btn:hover .preset-key {
+  color: var(--ink-muted);
+}
+
+.preset-btn.is-active .preset-key {
+  color: var(--orange);
+}
+
+.bar-divider {
+  width: 1px;
+  height: 14px;
+  background: var(--line-strong);
+  flex-shrink: 0;
+}
+
+.toggle-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* B3 & B6: High-contrast pure-text toggles with hollow ○ (off) vs solid warm-white ● (on) */
+.toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px 5px;
+  border: none;
+  border-bottom: 1.5px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.96), 0 0 14px rgba(0, 0, 0, 0.9);
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.toggle-btn:hover {
+  color: #ffffff;
+  border-bottom-color: rgba(240, 235, 226, 0.45);
+}
+
+.toggle-btn.is-active {
+  color: #ffffff;
+  border-bottom-color: rgba(240, 235, 226, 0.72);
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1.25px solid currentColor;
+  background: transparent;
+  flex-shrink: 0;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.toggle-btn.is-active .status-dot {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+/* Central Red-Core Atomic Cannon Control States */
+.cannon-btn {
+  color: var(--ink);
+}
+
+.cannon-dot {
+  border-color: #f04838;
+}
+
+.cannon-btn:hover .cannon-dot {
+  background: rgba(240, 72, 56, 0.35);
+}
+
+.cannon-btn[data-phase='charging'],
+.cannon-btn[data-phase='firing'] {
+  color: #fff6f2;
+  border-bottom-color: #ff4432;
+}
+
+.cannon-btn[data-phase='charging'] .cannon-dot,
+.cannon-btn[data-phase='firing'] .cannon-dot {
+  background: #ff4432;
+  border-color: #ff9a78;
+  box-shadow: 0 0 8px rgba(255, 68, 50, 0.9);
+}
+
+.cannon-btn[data-phase='cooling'] {
+  color: var(--ink-dim);
+  cursor: wait;
+}
+
+.cannon-btn[data-phase='cooling'] .cannon-dot {
+  border-color: var(--ink-dim);
+  background: transparent;
+}
+
+.settings-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.96);
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.settings-trigger:hover,
+.settings-trigger.is-open {
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: rgba(236, 231, 221, 0.08);
+}
+
+@media (min-width: 1700px) {
+  /* On 21:9 ultrawide displays, nest the scale bar into the wide open center of the bottom bar so it never touches the ring */
+  .scale-bar {
+    bottom: 10px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .hud-top {
+    padding: 14px 16px 0;
+  }
+  .hud-bottom {
+    padding: 14px 16px 8px;
+  }
+  .bottom-bar-inner {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .preset-nav {
+    overflow-x: auto;
+    max-width: 100%;
+    gap: 12px;
+  }
+  .hint-bar {
+    display: none;
+  }
+}

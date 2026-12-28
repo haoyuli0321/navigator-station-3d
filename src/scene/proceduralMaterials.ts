@@ -117,7 +117,7 @@ export function createProceduralSpaceEnvMap(
   renderer: THREE.WebGLRenderer,
   sunDir: THREE.Vector3,
   jupiterDir: THREE.Vector3,
-): THREE.Texture {
+): THREE.WebGLRenderTarget {
   const envScene = new THREE.Scene();
   const domeGeo = new THREE.SphereGeometry(60, 48, 32);
   const domeMat = new THREE.ShaderMaterial({
@@ -167,12 +167,13 @@ export function createProceduralSpaceEnvMap(
   envScene.add(dome);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-  const rt = pmrem.fromScene(envScene, 0.015);
-  domeGeo.dispose();
-  domeMat.dispose();
-  pmrem.dispose();
-  return rt.texture;
+  try {
+    return pmrem.fromScene(envScene, 0.015);
+  } finally {
+    domeGeo.dispose();
+    domeMat.dispose();
+    pmrem.dispose();
+  }
 }
 
 /**

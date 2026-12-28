@@ -1,5 +1,7 @@
 # NAVIGATOR · 领航员号国际空间站
 
+[Launch the live 3D demo](https://haoyuli0321.github.io/navigator-station-3d/) · Requires WebGL 2.
+
 **100% Pure-Code Procedural Real-Time 3D Cinema Experience** inspired by *The Wandering Earth* (*流浪地球*).
 
 Built with **Three.js · WebGL 2.0 · GLSL · Web Audio API · TypeScript · Vite** — with **zero external 3D models, zero external textures/images, zero pre-rendered videos, and zero external audio files**. Every spacecraft, planet, material, shader, plasma beam, and sound wave is synthesized live in code.

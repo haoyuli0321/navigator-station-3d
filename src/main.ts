@@ -200,7 +200,7 @@ function bootstrap(): void {
   controls.update();
 
   const jupiterDir = jupiterWorld.jupiterGroup.position.clone().normalize();
-  let currentEnvMap: THREE.Texture | null = null;
+  let environmentTarget: THREE.WebGLRenderTarget | null = null;
   let currentSunAzimuthDeg = -14;
   let lastEnvSunDeg = -999;
 
@@ -221,28 +221,47 @@ function bootstrap(): void {
     if (rebuildEnv && Math.abs(azimuthDeg - lastEnvSunDeg) >= 6) {
       lastEnvSunDeg = azimuthDeg;
       const nextEnv = createProceduralSpaceEnvMap(renderer, dir, jupiterDir);
-      scene.environment = nextEnv;
-      if (currentEnvMap) currentEnvMap.dispose();
-      currentEnvMap = nextEnv;
+      scene.environment = nextEnv.texture;
+      environmentTarget?.dispose();
+      environmentTarget = nextEnv;
     }
   };
   applySunAzimuth(-14, true);
 
   // --- Multi-Sampled HDR Post-Processing Composer ---
-  let composer!: EffectComposer;
-  let bloomPass!: UnrealBloomPass;
-  let opticsPass!: ShaderPass;
-  let renderTarget!: THREE.WebGLRenderTarget;
+  // The composer owns both HDR buffers and sizes every pass using the same DPR.
+  const composer = new EffectComposer(renderer);
+  const opticsPass = new ShaderPass(CinemaOpticsShader);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    0.20,
+    0.32,
+    1.24,
+  ));
+  composer.addPass(opticsPass);
+  composer.addPass(new OutputPass());
   let currentQuality: QualityLevel = 'high';
 
-  const buildComposer = (q: QualityLevel) => {
-    // Optimized high-DPI pixel ratio caps: cuts 200%-scaled laptop fillrate by 44% while staying razor-sharp with MSAA!
+  const setPixelRatio = (ratio: number) => {
+    if (renderer.getPixelRatio() === ratio) return;
+    renderer.setPixelRatio(ratio);
+    composer.setPixelRatio(ratio);
+  };
+
+  const applyQuality = (q: QualityLevel) => {
     const dprCap = q === 'high' ? 1.5 : q === 'medium' ? 1.15 : 0.85;
     const samples = q === 'high' ? 4 : q === 'medium' ? 2 : 0;
     const shadowRes = q === 'high' ? 2048 : q === 'medium' ? 1024 : 512;
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, dprCap));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    // Changing MSAA requires reallocating even when the drawing size is unchanged.
+    for (const target of [composer.renderTarget1, composer.renderTarget2]) {
+      if (target.samples !== samples) {
+        target.dispose();
+        target.samples = samples;
+      }
+    }
+    setPixelRatio(Math.min(window.devicePixelRatio, dprCap));
 
     if (sunLight.shadow.mapSize.width !== shadowRes) {
       sunLight.shadow.mapSize.set(shadowRes, shadowRes);
@@ -252,32 +271,9 @@ function bootstrap(): void {
 
     jupiterWorld.setQuality(q);
     earthWorld.setQuality(q);
-
-    const dpr = renderer.getPixelRatio();
-    renderTarget?.dispose();
-    renderTarget = new THREE.WebGLRenderTarget(
-      Math.max(1, Math.floor(window.innerWidth * dpr)),
-      Math.max(1, Math.floor(window.innerHeight * dpr)),
-      { type: THREE.HalfFloatType, samples },
-    );
-
-    composer = new EffectComposer(renderer, renderTarget);
-    composer.addPass(new RenderPass(scene, camera));
-
-    bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.20, // restrained jewel-like halation on cyan maglev rings, MOSS eye & plumes (ZERO blown-out white ring glare!)
-      0.32,
-      1.24,
-    );
-    composer.addPass(bloomPass);
-
-    opticsPass = new ShaderPass(CinemaOpticsShader);
-    composer.addPass(opticsPass);
-    composer.addPass(new OutputPass());
   };
 
-  buildComposer('high');
+  applyQuality(currentQuality);
 
   // --- Camera Smooth Tweening & 45s Real-Time Prologue Director ---
   const prologue = new PrologueDirector();
@@ -305,28 +301,20 @@ function bootstrap(): void {
 
   // --- High-Resolution Screenshot Export (§08) ---
   const captureHighResPng = () => {
-    const prevW = window.innerWidth;
-    const prevH = window.innerHeight;
     const prevDpr = renderer.getPixelRatio();
-    const scale = Math.min(2, Math.floor(3840 / Math.max(prevW, 1)));
+    const scale = Math.min(2, Math.floor(3840 / Math.max(window.innerWidth, 1)));
     const targetDpr = Math.max(prevDpr, scale);
 
-    renderer.setPixelRatio(targetDpr);
-    renderer.setSize(prevW, prevH, false);
-    composer.setPixelRatio(targetDpr);
-    composer.setSize(prevW, prevH);
-    composer.render();
-
-    const dataUrl = renderer.domElement.toDataURL('image/png');
-    const link = document.createElement('a');
-    link.download = `navigator-station-${Date.now()}.png`;
-    link.href = dataUrl;
-    link.click();
-
-    renderer.setPixelRatio(prevDpr);
-    renderer.setSize(prevW, prevH, false);
-    composer.setPixelRatio(prevDpr);
-    composer.setSize(prevW, prevH);
+    try {
+      setPixelRatio(targetDpr);
+      composer.render();
+      const link = document.createElement('a');
+      link.download = `navigator-station-${Date.now()}.png`;
+      link.href = renderer.domElement.toDataURL('image/png');
+      link.click();
+    } finally {
+      setPixelRatio(prevDpr);
+    }
   };
 
   // --- 100% Pure-Code Procedural Web Audio Engine (Deep-Space Score, Reactor Hum & Atomic Cannon SFX) ---
@@ -471,7 +459,7 @@ function bootstrap(): void {
     onQualityChange: (q) => {
       if (q === currentQuality) return;
       currentQuality = q;
-      buildComposer(q);
+      applyQuality(q);
     },
     onCaptureScreenshot: captureHighResPng,
   });
@@ -494,7 +482,6 @@ function bootstrap(): void {
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
     composer.setSize(w, h);
-    bloomPass.setSize(w, h);
   });
 
   // --- Main Real-Time 3D Render Loop ---
